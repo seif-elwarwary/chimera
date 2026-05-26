@@ -1,0 +1,8 @@
+[package]
+name = "chimera-core"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+chimera-backend-traits = { path = "../chimera-backend-traits" }
+arrow = { workspace = true }

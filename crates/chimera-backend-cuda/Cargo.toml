@@ -1,0 +1,8 @@
+[package]
+name = "chimera-backend-cuda"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+chimera-backend-traits = { path = "../chimera-backend-traits" }
+cudarc = "0.11.0" # Safely abstracts CUDA driver/runtime API calls

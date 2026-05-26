@@ -1,0 +1,9 @@
+[package]
+name = "chimera-backend-metal"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+chimera-backend-traits = { path = "../chimera-backend-traits" }
+metal = "0.28.0"
+objc = "0.2.7"

@@ -1,0 +1,22 @@
+[package]
+name = "chimera"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+chimera-core = { path = "crates/chimera-core" }
+chimera-backend-traits = { path = "crates/chimera-backend-traits" }
+# Pin your native development backend here for the CLI to use
+chimera-backend-metal = { path = "crates/chimera-backend-metal" } 
+
+[workspace]
+members = [
+    "crates/chimera-core",
+    "crates/chimera-backend-traits",
+    "crates/chimera-backend-metal",
+    "crates/chimera-backend-cuda",
+]
+resolver = "2"
+
+[workspace.dependencies]
+arrow = "51.0.0"
