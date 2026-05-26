@@ -5,4 +5,4 @@ edition = "2024"
 
 [dependencies]
 chimera-backend-traits = { path = "../chimera-backend-traits" }
-cudarc = "0.11.0" # Safely abstracts CUDA driver/runtime API calls
+# cudarc = "0.19.7" # Safely abstracts CUDA driver/runtime API calls
