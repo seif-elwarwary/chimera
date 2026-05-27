@@ -7,6 +7,11 @@ edition = "2024"
 chimera-core = { path = "crates/chimera-core" }
 chimera-backend-traits = { path = "crates/chimera-backend-traits" }
 chimera-backend-metal = { path = "crates/chimera-backend-metal" }
+chimera-backend-wgpu = { path = "crates/chimera-backend-wgpu" }
+arrow = { workspace = true }
+pollster = "0.3"
+bytemuck = { version = "1.14", features = ["derive"] }
+duckdb = { version = "1.1.0", features = ["bundled"] }
 
 [workspace]
 members = [
@@ -14,6 +19,7 @@ members = [
     "crates/chimera-backend-traits",
     "crates/chimera-backend-metal",
     "crates/chimera-backend-cuda",
+    "crates/chimera-backend-wgpu",
 ]
 
 [workspace.dependencies]

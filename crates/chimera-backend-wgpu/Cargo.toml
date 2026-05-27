@@ -1,0 +1,12 @@
+[package]
+name = "chimera-backend-wgpu"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+chimera-backend-traits = { path = "../chimera-backend-traits" }
+wgpu = "0.19"
+arrow = { workspace = true }
+pollster = "0.3"
+log = "0.4"
+bytemuck = { version = "1.14", features = ["derive"] }

@@ -5,4 +5,5 @@ edition = "2024"
 
 [dependencies]
 chimera-backend-traits = { path = "../chimera-backend-traits" }
+chimera-backend-wgpu = { path = "../chimera-backend-wgpu" }
 arrow = { workspace = true }

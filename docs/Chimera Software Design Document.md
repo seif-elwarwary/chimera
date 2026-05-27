@@ -182,36 +182,44 @@ On systems with separate graphics card hardware connected via PCIe buses, Chimer
 
 Chimera relies on custom compute kernels to maximize parallel hardware usage. Relational operations must avoid dynamic dispatch or deep branching inside thread groups to prevent warp divergence.
 
-### **The Two-Stage Vector Selection Engine**
+### **The Operator Fusion Engine & Runtime JIT Compilation**
 
-To maximize performance, selection filters (e.g., standard comparison operators) are executed in a two-stage pipeline on the GPU:
+To achieve maximum execution performance and eliminate redundant memory writes to VRAM, Chimera uses an **Operator Fusion Engine** based on **Runtime JIT (Just-In-Time) Compilation**:
 
-1. **Stage 1: Vectorized Comparison Filter**: Each GPU thread evaluates one row and writes a byte-mask indicator ($1$ or $0$, i.e., `uint8_t`) directly into a temporary output buffer. Writing a byte per row avoids atomic write conflicts and warp divergence.
-2. **Stage 2: GPU Bit-Packing**: A second kernel processes the byte-mask buffer in chunks of 8 elements and packs them into a single byte ($1$ bit per row) to match the standard Apache Arrow bit-packed bitmap layout. This uses fast register-level bitwise operations.
+1. **Kernel Fusion**: Instead of running separate kernels for each physical operator (e.g., executing a Filter, writing the result, then executing a Projection), Chimera consolidates adjacent relational operators into a single fused MSL/CUDA compute kernel. This allows intermediate values to be kept in registers, maximizing VRAM bandwidth utilization.
+2. **Dynamic JIT Code Generation**: The orchestration layer in `chimera-core` translates physical plan sequences (e.g., Substrait DAGs) directly into a combined compute shader source string.
+3. **Runtime Driver Compilation**:
+   - **Metal**: Shaders are compiled from source strings at runtime using `device.newLibraryWithSource:options:error:`. This is a native driver capability on macOS, removing any compilation toolchain dependencies (like Xcode or `xcrun`) at cargo build-time.
+   - **CUDA**: Shaders are compiled from source strings at runtime using NVRTC (Nvidia Runtime Compilation) via `cudarc`, removing the build-time dependency on the `nvcc` compiler.
+4. **Kernel Cache**: To eliminate runtime compilation latency on hot paths, compiled pipelines are stored in an in-memory thread-safe `HashMap` keyed by the query plan hash. Subsequent executions of the same plan bypass compilation entirely and execute in sub-millisecond bounds.
 
-### **Kernel Compilation Strategy**
+### **MSL Kernel Fusion Example**
 
-All compute kernels are **pre-compiled at build-time** to eliminate runtime compilation latency:
-- **Metal**: MSL source files are compiled into static `.metallib` binaries during the build process, which are embedded in the `chimera-backend-metal` crate using `include_bytes!`.
-- **CUDA**: CUDA C++ files are compiled into PTX files using a `build.rs` script and embedded in the `chimera-backend-cuda` crate using `include_bytes!`.
-
-### **MSL Compute Kernels**
+For a query evaluating a filter `x == 5` and a projection `x * 2`, the generated fused kernel combines them into a single pass:
 
 ```metal
 #include <metal_stdlib>
 using namespace metal;
 
-// Stage 1: Compare i32 values and write a byte-mask (0x01 or 0x00)
-kernel void filter_eq_i32(
-    device const int32_t* input_array [[buffer(0)]],
-    device uint8_t*       temp_mask    [[buffer(1)]],
-    device const int32_t& target_val   [[buffer(2)]],
-    uint                  id           [[thread_position_in_grid]]
+// Fused Filter + Projection Kernel generated dynamically at runtime
+kernel void fused_filter_project_i32(
+    device const int32_t* input_x     [[buffer(0)]],
+    device int32_t*       output_proj [[buffer(1)]],
+    device uint8_t*       temp_mask   [[buffer(2)]], // Temporary byte-mask for bit-packing
+    device const int32_t& target_val  [[buffer(3)]],
+    uint                  id          [[thread_position_in_grid]]
 ) {
-    temp_mask[id] = (input_array[id] == target_val) ? 1 : 0;
+    int32_t x = input_x[id];
+    
+    // 1. Filter evaluation (in-register)
+    bool is_match = (x == target_val);
+    temp_mask[id] = is_match ? 1 : 0;
+    
+    // 2. Project evaluation (in-register, avoiding intermediate VRAM writes)
+    output_proj[id] = is_match ? (x * 2) : 0;
 }
 
-// Stage 2: Pack 8 byte-mask values into a single bit-packed byte
+// Stage 2: Pack 8 byte-mask values into a single bit-packed byte (standard utility)
 kernel void pack_bytes_to_bits(
     device const uint8_t* temp_mask   [[buffer(0)]],
     device uint8_t*       output_bits [[buffer(1)]],

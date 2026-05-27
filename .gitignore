@@ -1,2 +1,13 @@
 /target
 .DS_Store
+
+# Rust build artifacts
+debug/
+release/
+*.rs.bk
+*.rlib
+*.prof*
+*.log
+.env*
+.idea/
+.vscode/
