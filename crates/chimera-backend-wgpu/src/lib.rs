@@ -434,6 +434,8 @@ impl WgpuDevice {
         let dummy_input_wgpu = dummy_input.as_any().downcast_ref::<WgpuBuffer>().unwrap();
         let dummy_output_wgpu = dummy_output.as_any().downcast_ref::<WgpuBuffer>().unwrap();
         
+        let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("warmup_encoder") });
+
         // Force compile q6
         {
             #[repr(C)]
@@ -473,14 +475,12 @@ impl WgpuDevice {
                 ],
             });
             
-            let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: None });
             {
                 let mut cpass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor { label: None, timestamp_writes: None });
                 cpass.set_pipeline(&pipeline);
                 cpass.set_bind_group(0, &bind_group, &[]);
                 cpass.dispatch_workgroups(1, 1, 1);
             }
-            self.queue.submit(Some(encoder.finish()));
         }
 
         // Force compile filter_eq
@@ -502,14 +502,12 @@ impl WgpuDevice {
                 ],
             });
             
-            let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: None });
             {
                 let mut cpass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor { label: None, timestamp_writes: None });
                 cpass.set_pipeline(&pipeline);
                 cpass.set_bind_group(0, &bind_group, &[]);
                 cpass.dispatch_workgroups(1, 1, 1);
             }
-            self.queue.submit(Some(encoder.finish()));
         }
 
         // Force compile pack
@@ -531,15 +529,15 @@ impl WgpuDevice {
                 ],
             });
             
-            let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: None });
             {
                 let mut cpass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor { label: None, timestamp_writes: None });
                 cpass.set_pipeline(&pipeline);
                 cpass.set_bind_group(0, &bind_group, &[]);
                 cpass.dispatch_workgroups(1, 1, 1);
             }
-            self.queue.submit(Some(encoder.finish()));
         }
+
+        self.queue.submit(Some(encoder.finish()));
 
         // Wait for all compilations to complete on hardware
         self.device.poll(wgpu::Maintain::Wait);

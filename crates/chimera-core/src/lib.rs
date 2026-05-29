@@ -1,6 +1,16 @@
 use std::sync::Arc;
 use chimera_backend_traits::{GpuDevice, ChimeraError};
 
+pub mod duckdb_vtab;
+pub mod coordinator;
+
+pub use duckdb_vtab::register_chimera_vtab;
+pub use coordinator::QueryCoordinator;
+
+use std::sync::OnceLock;
+
+static GLOBAL_REGISTRY: OnceLock<Registry> = OnceLock::new();
+
 pub struct Registry {
     devices: Vec<Arc<dyn GpuDevice>>,
 }
@@ -12,6 +22,12 @@ impl Registry {
             devices.push(Arc::new(wgpu_dev) as Arc<dyn GpuDevice>);
         }
         Registry { devices }
+    }
+
+    pub fn get_global() -> &'static Self {
+        GLOBAL_REGISTRY.get_or_init(|| {
+            pollster::block_on(Self::new())
+        })
     }
 
     pub fn list_devices(&self) -> Vec<Arc<dyn GpuDevice>> {

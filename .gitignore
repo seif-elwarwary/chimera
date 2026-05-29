@@ -11,3 +11,6 @@ release/
 .env*
 .idea/
 .vscode/
+Thumbs.db
+*.tmp
+*.swp

@@ -11,7 +11,7 @@ chimera-backend-wgpu = { path = "crates/chimera-backend-wgpu" }
 arrow = { workspace = true }
 pollster = "0.3"
 bytemuck = { version = "1.14", features = ["derive"] }
-duckdb = { version = "1.1.0", features = ["bundled"] }
+duckdb = { version = "1.1.0", features = ["bundled", "vtab", "vtab-arrow"] }
 
 [workspace]
 members = [
@@ -24,3 +24,4 @@ members = [
 
 [workspace.dependencies]
 arrow = "58.3.0"
+duckdb = { version = "1.1.0", features = ["bundled", "vtab", "vtab-arrow"] }
